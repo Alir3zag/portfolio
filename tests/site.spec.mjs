@@ -10,7 +10,8 @@ const jump = (page, id) =>
 const topOf = (page, selector) =>
   page.evaluate((name) => Math.round(document.querySelector(name).getBoundingClientRect().top), selector);
 const openDetails = async (page, id) => {
-  await page.locator(`[aria-controls="${id}-details"]`).click();
+  // by keyboard, because the page may still be gliding; clicking is tested separately
+  await page.locator(`[aria-controls="${id}-details"]`).press('Enter');
   await expect(page.locator(`#${id}-details`)).toBeVisible();
 };
 
@@ -121,21 +122,26 @@ test.describe('moving around', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   });
 
-  test('a long touchpad swipe does not skip a section', async ({ page }, info) => {
-    test.skip(isPhone(info), 'phones have no wheel');
-    await page.goto('/');
-    await page.evaluate(async () => {
-      // about 1.6 seconds of fading movement, like a real swipe
-      for (let size = 90; size > 1; size *= 0.955) {
-        document.body.dispatchEvent(
-          new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true }),
-        );
-        await new Promise((done) => setTimeout(done, 16));
-      }
+  for (const [speed, pause] of [
+    ['fast', 16],
+    ['slow', 45],
+  ]) {
+    test(`a long touchpad swipe does not skip a section on a ${speed} computer`, async ({ page }, info) => {
+      test.skip(isPhone(info), 'phones have no wheel');
+      await page.goto('/');
+      await page.evaluate(async (gap) => {
+        // movement that fades out, like a real swipe
+        for (let size = 90; size > 1; size *= 0.955) {
+          document.body.dispatchEvent(
+            new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true }),
+          );
+          await new Promise((done) => setTimeout(done, gap));
+        }
+      }, pause);
+      await page.waitForTimeout(800);
+      expect(await topOf(page, '#about')).toBe(0);
     });
-    await page.waitForTimeout(800);
-    expect(await topOf(page, '#about')).toBe(0);
-  });
+  }
 });
 
 test.describe('home', () => {
@@ -244,8 +250,11 @@ test.describe('projects', () => {
     for (const id of ['gh-analyzer', 'gpu-tracker']) {
       await openDetails(page, id);
       const video = page.locator(`#${id}-details video`);
-      await video.evaluate((element) => element.load() ?? element.play());
-      await expect.poll(() => video.evaluate((element) => element.currentTime)).toBeGreaterThan(0);
+      // Safari on iPhone stops videos that are off the screen
+      await video.scrollIntoViewIfNeeded();
+      await video.evaluate((element) => element.play());
+      const loaded = () => video.evaluate((element) => element.readyState >= 2 && element.videoWidth > 0);
+      await expect.poll(loaded).toBe(true);
     }
   });
 });

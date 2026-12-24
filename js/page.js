@@ -204,8 +204,9 @@
   // Those belong to the swipe that already moved the page.
   function isLeftover(time, size) {
     const since = time - arrived;
-    const flowing = time - lastTime < 90;
-    return flowing && (since < 400 || (since < 1800 && (size < lastSize || size < 30)));
+    const flowing = time - lastTime < 250; // slow computers leave longer gaps
+    const fading = size < lastSize;
+    return flowing && (since < 400 || fading || (since < 1800 && size < 30));
   }
 
   addEventListener(
