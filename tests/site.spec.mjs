@@ -157,6 +157,23 @@ test.describe('moving around', () => {
     });
   }
 
+  test('a long section scrolls freely until the swipe ends', async ({ page }, info) => {
+    test.skip(isPhone(info), 'phones have no wheel');
+    test.slow();
+    await page.goto('/');
+    await jump(page, 'about');
+    await page.mouse.move(500, 400);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => topOf(page, '#projects')).toBe(0);
+    await page.waitForTimeout(1000);
+
+    // quickly faster, then slowly fading out: every turn has to move the page
+    const sizes = [4, 12, 26, 40, 36, 32, 29, 26, 23, 21, 19, 17, 15, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
+    for (const size of sizes) await page.mouse.wheel(0, size);
+    const sent = sizes.reduce((sum, size) => sum + size, 0);
+    await expect.poll(() => topOf(page, '#projects')).toBeLessThanOrEqual(-sent * 0.95);
+  });
+
   test('a second swipe after a pause goes one section on', async ({ page }, info) => {
     test.skip(isPhone(info), 'phones have no wheel');
     await page.goto('/');

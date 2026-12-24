@@ -176,17 +176,44 @@
   const PAUSE_TICKS = 10; // ten short waits of 25 ms
   let sliding = 0; // the running animation frame, or 0
   let arrived = -Infinity;
+  let swallowing = false; // true from the start of a slide until its swipe has ended
   let lastSize = 0;
   let ticks = PAUSE_TICKS; // short waits finished since the last turn
   let ticking = false;
 
+  // how fast the page is moving, in pixels per millisecond
+  let speed = 0;
+  let lastY = scrollY;
+  let lastMove = 0;
+  addEventListener(
+    'scroll',
+    () => {
+      const now = performance.now();
+      speed = now - lastMove < 100 ? (scrollY - lastY) / Math.max(now - lastMove, 8) : 0;
+      lastY = scrollY;
+      lastMove = now;
+    },
+    { passive: true },
+  );
+
   function slideTo(target) {
-    const from = scrollY;
     const started = performance.now();
+    const travel = started - lastMove < 100 ? speed * SLIDE_TIME : 0;
+    let from = null;
+    let moving = 0; // 0: the page stands still, 1: it is already moving fast
+    swallowing = true;
     const frame = (time) => {
+      if (from === null) {
+        // read the position only now: the page may have moved on since the wheel turned
+        from = scrollY;
+        moving = clamp(travel / (3 * (target - from)) || 0);
+      }
       const k = clamp((time - started) / SLIDE_TIME);
-      const eased = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
-      scrollTo({ top: from + (target - from) * eased, behavior: 'instant' });
+      const fromRest = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
+      const fromMotion = 1 - (1 - k) ** 3; // starts at the page's own speed and only slows down
+      const eased = fromRest + (fromMotion - fromRest) * moving;
+      const top = from + (target - from) * eased;
+      scrollTo({ top, behavior: 'instant' });
       if (k < 1) {
         sliding = requestAnimationFrame(frame);
       } else {
@@ -227,7 +254,7 @@
       if (menu.contains(event.target) && menu.scrollHeight > menu.clientHeight) return;
 
       const time = performance.now();
-      const leftover = isLeftover(time, size);
+      const leftover = swallowing && isLeftover(time, size);
       lastSize = size;
       ticks = 0;
       if (!ticking) {
@@ -238,6 +265,7 @@
         event.preventDefault();
         return;
       }
+      swallowing = false; // from here on, the page scrolls normally until the next slide
 
       const vh = innerHeight;
       const down = event.deltaY > 0;
