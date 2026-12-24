@@ -173,10 +173,14 @@
   const slides = matchMedia('(min-width: 1100px) and (min-height: 620px) and (pointer: fine)');
   const menu = document.querySelector('.side-bar');
   const SLIDE_TIME = 620;
+  const PAUSE_TIME = 250;
+  const PAUSE_FRAMES = 15; // the same 250 ms on a normal 60 Hz screen
   let sliding = 0; // the running animation frame, or 0
   let arrived = -Infinity;
   let lastTime = 0;
   let lastSize = 0;
+  let frames = 0; // screen pictures drawn since the last turn
+  let counting = false;
 
   function slideTo(target) {
     const from = scrollY;
@@ -200,13 +204,21 @@
     sliding = 0;
   }
 
+  function countFrames() {
+    frames += 1;
+    counting = frames < PAUSE_FRAMES;
+    if (counting) requestAnimationFrame(countFrames);
+  }
+
   // A touchpad keeps sending smaller and smaller turns after your fingers have left it.
-  // Those belong to the swipe that already moved the page.
+  // Those belong to the swipe that already moved the page, until there is a real pause.
   function isLeftover(time, size) {
     const since = time - arrived;
-    const flowing = time - lastTime < 250; // slow computers leave longer gaps
-    const fading = size < lastSize;
-    return flowing && (since < 400 || fading || (since < 1800 && size < 30));
+    // time alone is not enough: when a slow computer freezes, time passes but nothing is drawn
+    const paused = time - lastTime > PAUSE_TIME && frames >= PAUSE_FRAMES;
+    // some touchpads round the size, so a swipe ends like 3, 3, 2, 2, 1, 1
+    const fading = size < lastSize || (size === lastSize && size < 12);
+    return !paused && (since < 400 || fading || (since < 1800 && size < 30));
   }
 
   addEventListener(
@@ -220,6 +232,11 @@
       const leftover = isLeftover(time, size);
       lastTime = time;
       lastSize = size;
+      frames = 0;
+      if (!counting) {
+        counting = true;
+        requestAnimationFrame(countFrames);
+      }
       if (sliding || leftover) {
         event.preventDefault();
         return;

@@ -122,26 +122,48 @@ test.describe('moving around', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   });
 
-  for (const [speed, pause] of [
-    ['fast', 16],
-    ['slow', 45],
+  // one touchpad swipe: movement that fades out; returns the longest gap between two turns
+  const swipe = (page, options) =>
+    page.evaluate(async ({ gap = 16, whole = false, freezes = false }) => {
+      let last = performance.now();
+      let longest = 0;
+      let turns = 0;
+      for (let size = 90; size > 1; size *= 0.955) {
+        longest = Math.max(longest, performance.now() - last);
+        last = performance.now();
+        const deltaY = whole ? Math.ceil(size) : size;
+        document.body.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+        turns += 1;
+        if (freezes && turns % 12 === 0) while (performance.now() - last < 400);
+        await new Promise((done) => setTimeout(done, gap));
+      }
+      return Math.round(longest);
+    }, options);
+
+  for (const [name, options] of [
+    ['on a fast computer', {}],
+    ['on a slow computer', { gap: 45 }],
+    ['when the computer freezes for a moment', { freezes: true }],
+    ['with a touchpad that rounds its numbers', { gap: 40, whole: true }],
   ]) {
-    test(`a long touchpad swipe does not skip a section on a ${speed} computer`, async ({ page }, info) => {
+    test(`a long swipe does not skip a section ${name}`, async ({ page }, info) => {
       test.skip(isPhone(info), 'phones have no wheel');
       await page.goto('/');
-      await page.evaluate(async (gap) => {
-        // movement that fades out, like a real swipe
-        for (let size = 90; size > 1; size *= 0.955) {
-          document.body.dispatchEvent(
-            new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true }),
-          );
-          await new Promise((done) => setTimeout(done, gap));
-        }
-      }, pause);
+      const longest = await swipe(page, options);
       await page.waitForTimeout(800);
-      expect(await topOf(page, '#about')).toBe(0);
+      expect(await topOf(page, '#about'), `longest gap: ${longest} ms`).toBe(0);
     });
   }
+
+  test('a second swipe after a pause goes one section on', async ({ page }, info) => {
+    test.skip(isPhone(info), 'phones have no wheel');
+    await page.goto('/');
+    await swipe(page, {});
+    await page.waitForTimeout(800);
+    await swipe(page, {});
+    await page.waitForTimeout(800);
+    expect(await topOf(page, '#projects')).toBe(0);
+  });
 });
 
 test.describe('home', () => {
