@@ -1,0 +1,1459 @@
+/* The look of the whole page.
+   Colours and fonts are set once, in :root. Some colours are also used in js/particles.js.
+
+   1  Fonts and colours      6  Projects
+   2  Basics                 7  Project details and system maps
+   3  Shared parts           8  Experience and contact
+   4  Side menu and dots     9  Klar scene
+   5  Home and About        10  Phones, reduced motion, printing */
+
+/* ---------- 1  Fonts and colours ---------- */
+
+@font-face {
+  font-family: 'Chakra Petch';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/chakra-petch-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Chakra Petch';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/chakra-petch-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Archivo;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/archivo-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Archivo;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/archivo-latin-500-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+
+  --bg: #151618;
+  --deep: #101113;
+  --panel: #1e2023;
+  --hover: #2b2d32;
+  --active: #3d4046;
+  --line: #3c3e44;
+  --mark: #7d818a;
+  --stroke: #d4d5d9;
+  --dim: #b0b2b8;
+  --ink: #f2f2f3;
+  --mine: #d8302f; /* red = my own work, or where you are. Too dark for small text. */
+
+  --head: 'Chakra Petch', system-ui, sans-serif;
+  --body: Archivo, system-ui, sans-serif;
+
+  --menu: 240px; /* width of the side menu */
+  --bar: calc(64px + env(safe-area-inset-bottom)); /* height of the bottom menu on phones */
+}
+
+/* ---------- 2  Basics ---------- */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(#ffffff0a 1px, transparent 1px), linear-gradient(90deg, #ffffff0a 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: var(--ink);
+  font: 400 17px/1.65 var(--body);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--head);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+h2 {
+  font-size: clamp(26px, 3.4vw, 36px);
+}
+
+h3 {
+  font-size: 21px;
+}
+
+h4 {
+  margin-bottom: 10px;
+  font-size: 20px;
+}
+
+a {
+  color: var(--stroke);
+  text-underline-offset: 3px;
+}
+
+ul {
+  list-style: none;
+}
+
+img,
+video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 3px solid var(--mine);
+  outline-offset: 3px;
+}
+
+main {
+  margin-right: var(--menu);
+}
+
+main:focus {
+  outline: none;
+}
+
+main > section:not(.hero) {
+  min-height: 100vh;
+  padding: 72px 0 96px;
+  border-top: 1.5px solid var(--line);
+}
+
+main > section > .wrap {
+  padding: 0 clamp(20px, 4vw, 48px) 0 clamp(20px, 5vw, 64px);
+}
+
+#about,
+#contact {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ---------- 3  Shared parts ---------- */
+
+.wrap {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.lead {
+  max-width: 58ch;
+  font-size: 20px;
+}
+
+.ic {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* for screen readers only */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.skip {
+  position: fixed;
+  z-index: 10;
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--bg);
+  transform: translateY(-80px);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* headings with a dimension line, like on a technical drawing.
+   --p goes from 0 to 1 as you scroll (js/page.js); the red mark is the pen */
+.ruled {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.ruled::after {
+  content: '';
+  flex: 1;
+  min-width: 36px;
+  height: 14px;
+  border: solid var(--stroke);
+  border-width: 0 1.5px;
+  background:
+    linear-gradient(var(--mine), var(--mine)) calc(var(--p, 1) * 100%) 50% / 12px 3px no-repeat,
+    linear-gradient(var(--stroke), var(--stroke)) 0 50% / calc(var(--p, 1) * 100%) 1px no-repeat;
+}
+
+.ruled.sub {
+  margin-top: 64px;
+}
+
+/* corner marks that close in on buttons and the portrait */
+.btn::before,
+.btn::after,
+.portrait::before,
+.portrait::after {
+  content: '';
+  position: absolute;
+  border: solid var(--stroke);
+  transition:
+    transform 0.16s,
+    border-color 0.16s;
+  pointer-events: none;
+}
+
+.btn::before,
+.portrait::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+
+.btn::after,
+.portrait::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+.btn::before,
+.btn::after {
+  width: 9px;
+  height: 9px;
+}
+
+.btn::before {
+  transform: translate(-5px, -5px);
+}
+
+.btn::after {
+  transform: translate(5px, 5px);
+}
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: 500 15px var(--body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--hover);
+}
+
+.btn:active {
+  background: var(--active);
+}
+
+.btn:hover::before,
+.btn:hover::after,
+.btn:focus-visible::before,
+.btn:focus-visible::after,
+.portrait:hover::before,
+.portrait:hover::after {
+  border-color: var(--mine);
+  transform: none;
+}
+
+.btn.main {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.btn.main:hover {
+  background: #fff;
+}
+
+.btn.square {
+  justify-content: center;
+  width: 46px;
+  padding: 0;
+}
+
+.btn .when-paused,
+.btn.is-paused .when-playing {
+  display: none;
+}
+
+.btn.is-paused .when-paused {
+  display: block;
+}
+
+.linkrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 22px;
+  padding: 0 6px;
+}
+
+/* ---------- 4  Side menu and dots ---------- */
+
+.side-bar {
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: var(--menu);
+  overflow-y: auto;
+  border-left: 1.5px solid var(--line);
+  background: var(--deep);
+}
+
+/* the curved top of the menu, drawn as an arc instead of a block of colour */
+.badge {
+  position: relative;
+  flex: none;
+  height: 240px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.badge::before {
+  content: '';
+  position: absolute;
+  bottom: 104px;
+  left: 50%;
+  width: 380px;
+  height: 380px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  transform: translateX(-50%);
+}
+
+.badge b {
+  position: absolute;
+  inset: auto 0 12px;
+  font: 600 17px var(--head);
+}
+
+.face {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  width: 128px;
+  height: 128px;
+  margin-left: -64px;
+  overflow: hidden;
+  border: 1.5px solid var(--stroke);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.face img {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* the planet: js/page.js turns this ring with your progress down the page */
+.orbit {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  width: 152px;
+  height: 152px;
+  margin-left: -76px;
+  border: 1px dashed #5b5e66;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.orbit::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--mine);
+}
+
+.menu {
+  margin: auto 0;
+}
+
+.menu a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 0 26px;
+  border-bottom: 1px solid #24262a;
+  color: var(--dim);
+  text-decoration: none;
+}
+
+.menu a:first-child {
+  border-top: 1px solid #24262a;
+}
+
+.menu a:focus-visible {
+  outline-offset: -3px;
+}
+
+.menu a::before {
+  content: '';
+  position: absolute;
+  inset: 12px auto 12px 0;
+  width: 3px;
+  background: var(--mine);
+  transform: scaleY(0);
+  transition: transform 0.2s;
+}
+
+.menu a:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.menu a[aria-current] {
+  color: var(--ink);
+}
+
+.menu a[aria-current] .ic {
+  color: var(--mine);
+}
+
+.menu a[aria-current]::before {
+  transform: none;
+}
+
+.icons {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 0 calc(18px + env(safe-area-inset-bottom));
+}
+
+.icons a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.icons a:hover {
+  background: var(--hover);
+}
+
+.icons .ic {
+  width: 24px;
+  height: 24px;
+}
+
+.dots {
+  position: fixed;
+  z-index: 4;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+}
+
+.dots a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+}
+
+.dots a::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mark);
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+
+.dots a:hover::before {
+  background: var(--ink);
+}
+
+.dots a[aria-current]::before {
+  background: var(--mine);
+  transform: scale(1.3);
+}
+
+/* ---------- 5  Home and About ---------- */
+
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+/* The heading shows first, in the same place and size. js/particles.js then
+   swaps it for the grains by adding "drawn"; screen readers always get the heading. */
+.hero h1 {
+  position: absolute;
+  top: 34%;
+  right: 0;
+  left: 0;
+  font-size: 16vw;
+  font-size: min(280px, (min(1040px, 100cqw - var(--gutter, 40px))) / 4);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  transform: translateY(-50%);
+}
+
+.hero.drawn h1 {
+  opacity: 0;
+}
+
+.hero canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* the planet replaces the mouse arrow, but only while the animation runs */
+.hero.live canvas {
+  cursor: none;
+}
+
+.over {
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.hint {
+  top: calc(18px + env(safe-area-inset-top));
+  color: var(--dim);
+  font-size: 14px;
+}
+
+/* the name sits at 34%, so the text starts just under it */
+.foot {
+  top: calc(34% + clamp(64px, 11vw, 150px));
+}
+
+.intro {
+  max-width: 600px;
+}
+
+.intro p {
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.intro .linkrow {
+  margin-top: 20px;
+  padding-bottom: 6px;
+}
+
+.intro .btn {
+  pointer-events: auto;
+}
+
+/* the title block, as in the corner of a technical drawing */
+.block {
+  position: absolute;
+  right: 20px;
+  bottom: 32px;
+  border: 1.5px solid var(--stroke);
+  background: #151618e6;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.block div {
+  padding: 6px 14px;
+}
+
+.block div + div {
+  border-top: 1px solid var(--line);
+}
+
+.me {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 64px);
+  align-items: center;
+  margin-top: 36px;
+}
+
+.me p + p {
+  margin-top: 14px;
+}
+
+.portrait {
+  position: relative;
+  margin: 7px;
+}
+
+.portrait::before,
+.portrait::after {
+  width: 26px;
+  height: 26px;
+}
+
+.portrait::before {
+  transform: translate(-9px, -9px);
+}
+
+.portrait::after {
+  transform: translate(9px, 9px);
+}
+
+.portrait img {
+  filter: grayscale(1);
+  transition: filter 0.2s;
+}
+
+.facts {
+  margin-top: 18px;
+}
+
+.facts li {
+  padding: 9px 0;
+}
+
+.facts li + li {
+  border-top: 1.5px dashed var(--line);
+}
+
+.facts b {
+  display: block;
+  font-weight: 500;
+}
+
+.facts span {
+  color: var(--dim);
+  font-size: 15px;
+}
+
+/* ---------- 6  Projects ---------- */
+
+.proj {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+  margin-top: 56px;
+  scroll-margin-top: 48px;
+}
+
+.proj.flip {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+}
+
+.proj.flip .shot {
+  order: 2;
+}
+
+.proj h3 {
+  font-size: 32px;
+}
+
+.proj p {
+  margin-top: 12px;
+}
+
+.proj .tech {
+  color: var(--dim);
+  font-size: 15px;
+}
+
+/* gray like the drawing, in colour when you point at it */
+.shot {
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.shot:hover {
+  border-color: var(--mine);
+}
+
+@media (hover: hover) {
+  .shot img {
+    filter: grayscale(1);
+    transition: filter 0.2s;
+  }
+
+  .shot:hover img,
+  .portrait:hover img {
+    filter: none;
+  }
+}
+
+/* ---------- 7  Project details and system maps ---------- */
+
+.panel {
+  margin-top: 32px;
+  padding: 4px 28px 32px;
+  border: 1px solid var(--line);
+  background: #101113b3;
+}
+
+.panel > h4 {
+  margin-top: 44px;
+}
+
+.more .ic {
+  transition: transform 0.2s;
+}
+
+.more[aria-expanded='true'] .ic {
+  transform: rotate(180deg);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+  margin-top: 40px;
+}
+
+.weights {
+  font-size: 15px;
+}
+
+.weights div {
+  display: grid;
+  grid-template-columns: minmax(0, 150px) 1fr 42px;
+  gap: 12px;
+  align-items: center;
+}
+
+.weights span:last-child {
+  text-align: right;
+}
+
+/* each bar is 2.2 times its percentage, so the longest nearly fills the row */
+.bar {
+  height: 9px;
+  background: var(--stroke);
+}
+
+.w10 {
+  width: 22%;
+}
+
+.w15 {
+  width: 33%;
+}
+
+.w20 {
+  width: 44%;
+}
+
+.w25 {
+  width: 55%;
+}
+
+.w30 {
+  width: 66%;
+}
+
+.w35 {
+  width: 77%;
+}
+
+.w40 {
+  width: 88%;
+}
+
+.media {
+  margin-top: 36px;
+}
+
+.media video {
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.media figcaption {
+  margin-top: 10px;
+  color: var(--dim);
+  font-size: 15px;
+}
+
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  margin-top: 20px;
+}
+
+.flow > svg {
+  display: block;
+  width: 100%;
+  max-width: 540px;
+  height: auto;
+  overflow: visible;
+  font: 500 15px var(--body);
+}
+
+.side {
+  position: sticky;
+  top: 24px;
+}
+
+.side .btn {
+  margin: 20px 6px 0;
+}
+
+.info {
+  min-height: 130px;
+  padding: 16px 18px;
+  border: 1.5px solid var(--stroke);
+  background: var(--panel);
+}
+
+.info-title {
+  margin-bottom: 6px;
+  font: 600 19px/1.15 var(--head);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.legend i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--mine);
+}
+
+.node {
+  cursor: pointer;
+}
+
+.node:focus {
+  outline: none;
+}
+
+.node text {
+  fill: var(--ink);
+}
+
+.node .fill {
+  fill: var(--panel);
+}
+
+.node:hover .fill {
+  fill: var(--hover);
+}
+
+.node[aria-pressed='true'] .fill {
+  fill: var(--active);
+}
+
+.ink,
+.edge {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+}
+
+.node.mine .ink {
+  stroke: var(--mine);
+}
+
+.node[aria-pressed='true'] .ink {
+  stroke-width: 3.5;
+}
+
+.node:focus-visible .ink {
+  stroke: #fff;
+  stroke-width: 3.5;
+}
+
+.tip {
+  fill: var(--stroke);
+}
+
+.traveller {
+  fill: var(--ink);
+  opacity: 0;
+}
+
+.traveller.on {
+  opacity: 1;
+}
+
+/* ---------- 8  Experience and contact ---------- */
+
+.jobs {
+  margin-top: 36px;
+  border: 1px solid var(--line);
+  background: #101113b3;
+}
+
+.jobs li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 6px 24px;
+  align-items: start;
+  padding: 26px 28px;
+}
+
+.jobs li + li {
+  border-top: 1px solid var(--line);
+}
+
+.jobs .ic {
+  width: 44px;
+  height: 44px;
+  color: var(--stroke);
+  stroke-width: 1.2;
+  transition: color 0.2s;
+}
+
+.jobs li:hover .ic {
+  color: var(--mine);
+}
+
+.jobs .dim {
+  font-size: 15px;
+}
+
+.jobs p + p {
+  margin-top: 8px;
+}
+
+.when {
+  padding: 3px 10px;
+  border: 1px solid var(--mark);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+#contact .lead {
+  margin-top: 14px;
+}
+
+.contacts {
+  max-width: 640px;
+  margin-top: 34px;
+}
+
+.contacts li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.contacts li > .ic {
+  width: 28px;
+  height: 28px;
+  color: var(--stroke);
+}
+
+.contacts li > a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.contacts .btn {
+  margin-left: auto;
+}
+
+#said {
+  min-height: 1.65em;
+  margin-top: 14px;
+  color: var(--dim);
+}
+
+/* ---------- 9  Klar scene ----------
+   Scrolling scans a German letter into the answer, and back again (js/page.js).
+   Without scripts or with reduced motion, only the finished picture shows. */
+
+.scrub {
+  scroll-margin-top: var(--top, 48px);
+}
+
+.scrub.pinned {
+  margin-top: 56px;
+}
+
+.scrub.pinned .proj {
+  position: sticky;
+  top: var(--top);
+  margin-top: 0;
+}
+
+.scene {
+  position: relative;
+  overflow: hidden;
+}
+
+.letter,
+.scan,
+.step {
+  display: none;
+}
+
+.playing .letter {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--panel);
+  clip-path: inset(calc(var(--scan) * 100%) 0 0 0);
+}
+
+.paper {
+  transform: translateY(calc((1 - var(--in)) * 340px)) rotate(calc((1 - var(--in)) * -9deg));
+  transform-origin: 800px 500px;
+}
+
+.paper rect {
+  fill: #dcdde0;
+}
+
+.paper path {
+  stroke: #6a6d75;
+  stroke-width: 2;
+}
+
+.paper text {
+  fill: #232428;
+  font: 400 25px var(--body);
+}
+
+.paper .b {
+  font-size: 29px;
+  font-weight: 500;
+}
+
+.playing .scan {
+  position: absolute;
+  top: calc(var(--scan) * 100%);
+  right: 0;
+  left: 0;
+  display: block;
+  height: 3px;
+  margin-top: -1.5px;
+  background: var(--mine);
+  opacity: var(--beam);
+}
+
+.playing .step {
+  display: grid;
+  margin-top: 12px;
+  font: 600 18px var(--head);
+}
+
+.step span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.step .on {
+  opacity: 1;
+}
+
+/* ---------- 10  Phones, reduced motion, printing ---------- */
+
+@media (min-width: 1100px) {
+  .hero {
+    --gutter: 112px; /* room for the dots; js/particles.js uses the same number */
+  }
+
+  main > .hero .wrap {
+    width: min(1080px, 100% - 72px);
+  }
+}
+
+@media (max-width: 1099px), (max-height: 719px) {
+  .block {
+    display: none;
+  }
+}
+
+@media (max-width: 1099px), (max-height: 520px) {
+  .dots {
+    display: none;
+  }
+}
+
+@media (max-height: 640px) {
+  .badge {
+    height: 206px;
+  }
+
+  .face {
+    top: 22px;
+  }
+
+  .orbit {
+    top: 10px;
+  }
+
+  .menu a {
+    min-height: 46px;
+  }
+}
+
+@media (max-width: 800px) {
+  .intro p {
+    font-size: 18px;
+  }
+
+  .proj,
+  .proj.flip,
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .proj,
+  .proj.flip {
+    gap: 20px;
+  }
+
+  .proj.flip .shot {
+    order: 0;
+  }
+
+  .panel {
+    padding: 0 16px 24px;
+  }
+
+  /* button, map, then a text box that stays above the menu while you explore */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  .side {
+    display: contents;
+  }
+
+  .side .btn {
+    order: -2;
+    align-self: flex-start;
+    margin: 0 6px;
+  }
+
+  .legend {
+    order: -1;
+    margin: 0;
+  }
+
+  .info {
+    min-height: 0;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+
+  .side.chosen .info {
+    position: sticky;
+    bottom: calc(var(--bar) + 10px);
+  }
+
+  .jobs li {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 6px 16px;
+    padding: 22px 16px;
+  }
+
+  .jobs .ic {
+    width: 32px;
+    height: 32px;
+  }
+
+  .when {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 700px) {
+  .me {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .portrait {
+    max-width: 320px;
+  }
+}
+
+/* Phones, tablets and phones held sideways: the menu becomes a bar at the bottom,
+   in reach of your thumb. js/page.js uses the same two numbers. */
+@media (max-width: 900px), (max-height: 520px) {
+  main {
+    margin-right: 0;
+    padding: 0 env(safe-area-inset-right) var(--bar) env(safe-area-inset-left);
+  }
+
+  .hero {
+    height: calc(100vh - 64px);
+    height: calc(100svh - var(--bar));
+  }
+
+  main > section:not(.hero) {
+    padding: 56px 0 64px;
+  }
+
+  main > #about,
+  main > #contact {
+    min-height: 0;
+  }
+
+  .side-bar {
+    inset: auto 0 0;
+    display: block;
+    width: auto;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow: visible;
+    border-top: 1.5px solid var(--line);
+    border-left: 0;
+  }
+
+  .badge,
+  .icons {
+    display: none;
+  }
+
+  .menu {
+    display: flex;
+    margin: 0;
+  }
+
+  .menu a,
+  .menu a:first-child {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 62px;
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+  }
+
+  .menu a::before {
+    inset: 0 22% auto;
+    width: auto;
+    height: 3px;
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  * {
+    transition: none !important;
+  }
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+
+    --bg: #fff;
+    --panel: #fff;
+    --line: #999;
+    --stroke: #333;
+    --dim: #444;
+    --ink: #000;
+  }
+
+  body {
+    background: none;
+    font-size: 11pt;
+  }
+
+  main {
+    margin: 0;
+    padding: 0;
+  }
+
+  .hero {
+    height: auto;
+    min-height: 0;
+    container-type: normal;
+  }
+
+  .hero h1,
+  .hero.drawn h1,
+  .foot {
+    position: static;
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero h1,
+  main > .hero .wrap,
+  main > section > .wrap {
+    width: auto;
+    padding: 0;
+    text-align: left;
+  }
+
+  .hero h1 {
+    font-size: 28pt;
+    text-transform: none;
+  }
+
+  .ruled {
+    --p: 1 !important;
+  }
+
+  .ruled::after {
+    print-color-adjust: exact;
+  }
+
+  .me {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 24pt;
+  }
+
+  .contacts li {
+    padding: 8pt 0;
+  }
+
+  .hero h1 .sr {
+    position: static;
+    clip-path: none;
+  }
+
+  .skip,
+  .side-bar,
+  .dots,
+  .hero canvas,
+  .hint,
+  .block,
+  .linkrow,
+  .contacts .btn,
+  .media,
+  .flow,
+  .panel > h4,
+  .panel > .dim,
+  .letter,
+  .scan,
+  .step {
+    display: none !important;
+  }
+
+  main > section:not(.hero) {
+    min-height: 0;
+    padding: 18pt 0;
+  }
+
+  .scrub {
+    height: auto !important;
+  }
+
+  .scrub.pinned .proj {
+    position: static;
+  }
+
+  .proj,
+  .proj.flip {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 24pt;
+    margin-top: 20pt;
+  }
+
+  .proj.flip .shot {
+    order: 0;
+  }
+
+  .proj h3 {
+    font-size: 16pt;
+  }
+
+  .proj,
+  .panel,
+  .jobs li,
+  .me {
+    break-inside: avoid;
+  }
+
+  h2 {
+    break-after: avoid;
+  }
+
+  .panel,
+  .jobs {
+    background: none;
+  }
+}

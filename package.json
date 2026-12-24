@@ -1,0 +1,46 @@
+{
+  "name": "alireza-portfolio",
+  "version": "1.0.0",
+  "description": "Portfolio of Alireza Eftekhar. Plain HTML, CSS and JavaScript.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "lint": "prettier --check . && eslint . && stylelint \"css/*.css\" && html-validate index.html 404.html",
+    "format": "prettier --write .",
+    "test": "npm run lint && npm run build && playwright test"
+  },
+  "prettier": {
+    "printWidth": 110,
+    "singleQuote": true
+  },
+  "stylelint": {
+    "extends": "stylelint-config-recommended",
+    "rules": {
+      "no-descending-specificity": null,
+      "declaration-block-no-duplicate-properties": [
+        true,
+        {
+          "ignore": [
+            "consecutive-duplicates-with-different-values"
+          ]
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.63.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "html-validate": "11.30.0",
+    "prettier": "3.10.3",
+    "stylelint": "18.3.0",
+    "stylelint-config-recommended": "19.1.0"
+  }
+}

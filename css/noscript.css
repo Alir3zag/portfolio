@@ -1,0 +1,11 @@
+/* Loaded only when JavaScript is off: open the details and hide what can't work. */
+
+.panel[hidden] {
+  display: block !important;
+}
+
+.flow,
+.panel > h4,
+.panel > .dim {
+  display: none;
+}

@@ -1,0 +1,311 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const SECTIONS = ['home', 'about', 'projects', 'experience', 'contact'];
+const PROJECTS = ['klar', 'gh-analyzer', 'gpu-tracker'];
+const isPhone = (info) => ['android', 'iphone'].includes(info.project.name);
+
+const jump = (page, id) =>
+  page.evaluate((name) => document.getElementById(name).scrollIntoView({ behavior: 'instant' }), id);
+const topOf = (page, selector) =>
+  page.evaluate((name) => Math.round(document.querySelector(name).getBoundingClientRect().top), selector);
+const openDetails = async (page, id) => {
+  await page.locator(`[aria-controls="${id}-details"]`).click();
+  await expect(page.locator(`#${id}-details`)).toBeVisible();
+};
+
+let problems;
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('pageerror', (error) => problems.push(`error: ${error.message}`));
+  page.on('console', (message) => message.type() === 'error' && problems.push(`console: ${message.text()}`));
+  page.on('requestfailed', (request) => {
+    // browsers cancel video downloads they no longer need
+    if (request.resourceType() !== 'media') problems.push(`failed: ${request.url()}`);
+  });
+});
+test.afterEach(() => expect(problems).toEqual([]));
+
+test.describe('page', () => {
+  test('sends security headers and a policy', async ({ request }) => {
+    const response = await request.get('/');
+    const headers = response.headers();
+    expect(headers['content-security-policy']).toContain("default-src 'none'");
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['strict-transport-security']).toBeTruthy();
+    expect(await response.text()).toContain('http-equiv="Content-Security-Policy"');
+  });
+
+  test('puts only visitor files online', async ({ request }) => {
+    for (const file of [
+      'CLAUDE.md',
+      'README.md',
+      'package.json',
+      'vercel.json',
+      '.gitignore',
+      'tests/site.spec.mjs',
+    ]) {
+      expect((await request.get(`/${file}`)).status(), file).toBe(404);
+    }
+  });
+
+  test('wrong addresses show a helpful page', async ({ page }) => {
+    const response = await page.goto('/some/old/link');
+    expect(response.status()).toBe(404);
+    await page.getByRole('link', { name: 'Go to the home page' }).click();
+    await expect(page).toHaveTitle('Alireza Eftekhar, AI and backend developer');
+    problems = problems.filter((problem) => !problem.includes('404'));
+  });
+
+  for (const width of [320, 390, 600, 768, 901, 1100, 1280, 1920]) {
+    test(`never scrolls sideways at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/');
+      for (const id of PROJECTS) await openDetails(page, id);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+
+  test('links to the right places', async ({ page }) => {
+    await page.goto('/');
+    const contact = page.locator('#contact');
+    await expect(contact.getByRole('link', { name: 'aeftekhar@constructor.university' })).toHaveAttribute(
+      'href',
+      'mailto:aeftekhar@constructor.university',
+    );
+    await expect(contact.getByRole('link', { name: /linkedin/ })).toHaveAttribute(
+      'href',
+      'https://www.linkedin.com/in/alireza-eftekhar',
+    );
+    await expect(contact.getByRole('link', { name: /github/ })).toHaveAttribute(
+      'href',
+      'https://github.com/Alir3zag',
+    );
+  });
+});
+
+test.describe('moving around', () => {
+  test('the menu goes to every section and marks it', async ({ page }) => {
+    await page.goto('/');
+    for (const id of [...SECTIONS].reverse()) {
+      const link = page.locator(`.menu a[href="#${id}"]`);
+      await link.click();
+      await expect(link).toHaveAttribute('aria-current', 'true');
+      await expect(page.locator('.menu [aria-current]')).toHaveCount(1);
+    }
+  });
+
+  test('a shared link opens at its section', async ({ page }) => {
+    await page.goto('/#contact');
+    await expect(page.locator('.menu a[href="#contact"]')).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('#contact h2')).toBeInViewport();
+  });
+
+  test('keyboard users can skip the menu', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari only tabs to links when the person turns that on');
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main')).toBeFocused();
+  });
+
+  test('one turn of the wheel slides exactly one section', async ({ page }, info) => {
+    test.skip(isPhone(info), 'phones have no wheel');
+    await page.goto('/');
+    await page.mouse.move(500, 400);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => topOf(page, '#about')).toBe(0);
+    await page.waitForTimeout(700);
+    await page.mouse.wheel(0, -120);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  test('a long touchpad swipe does not skip a section', async ({ page }, info) => {
+    test.skip(isPhone(info), 'phones have no wheel');
+    await page.goto('/');
+    await page.evaluate(async () => {
+      // about 1.6 seconds of fading movement, like a real swipe
+      for (let size = 90; size > 1; size *= 0.955) {
+        document.body.dispatchEvent(
+          new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true }),
+        );
+        await new Promise((done) => setTimeout(done, 16));
+      }
+    });
+    await page.waitForTimeout(800);
+    expect(await topOf(page, '#about')).toBe(0);
+  });
+});
+
+test.describe('home', () => {
+  test('draws the name and can be paused', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.hero')).toHaveClass(/drawn/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alireza Eftekhar');
+    const picture = () => page.evaluate(() => document.getElementById('sky').toDataURL());
+
+    const before = await picture();
+    await expect.poll(async () => (await picture()) !== before).toBe(true);
+
+    await page.getByRole('button', { name: 'Pause the animation' }).click();
+    const paused = await picture();
+    await page.waitForTimeout(300);
+    expect(await picture()).toBe(paused);
+
+    await page.getByRole('button', { name: 'Make a black hole' }).click();
+    await expect(page.getByRole('button', { name: 'Pause the animation' })).toBeVisible();
+    await expect.poll(async () => (await picture()) !== paused).toBe(true);
+  });
+
+  test('the planet leaves when the mouse is released outside', async ({ page }, info) => {
+    test.skip(isPhone(info), 'needs a mouse');
+    await page.goto('/');
+    await expect(page.locator('.hero')).toHaveClass(/drawn/);
+    const redNear = () =>
+      page.evaluate(() => {
+        const sky = document.getElementById('sky');
+        const ratio = sky.width / sky.clientWidth;
+        const area = sky.getContext('2d').getImageData(970 * ratio, 560 * ratio, 70 * ratio, 80 * ratio).data;
+        let count = 0;
+        for (let i = 0; i < area.length; i += 4) if (area[i] > 180 && area[i + 1] < 90) count++;
+        return count;
+      });
+    await page.mouse.move(1000, 600);
+    await page.mouse.down();
+    await page.waitForTimeout(200);
+    expect(await redNear()).toBeGreaterThan(60);
+    await page.mouse.move(1150, 600, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(redNear, { timeout: 8000 }).toBeLessThan(60);
+  });
+});
+
+test.describe('projects', () => {
+  test('the Klar scene plays forward and backward', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const scene = page.locator('.scene');
+    const scan = () => scene.evaluate((element) => Number(element.style.getPropertyValue('--scan')));
+    const place = (offset) =>
+      page.evaluate((screens) => {
+        const top = document.querySelector('.scrub').getBoundingClientRect().top + scrollY;
+        scrollTo({ top: top + screens * innerHeight, behavior: 'instant' });
+      }, offset);
+    await place(-0.95);
+    await expect.poll(scan).toBe(0);
+    await place(0.8);
+    await expect.poll(scan).toBe(1);
+    await expect(page.locator('.step .on')).toHaveText('Now you know what to do.');
+    await place(-0.95);
+    await expect.poll(scan).toBe(0);
+  });
+
+  for (const id of PROJECTS) {
+    test(`${id}: details open into view, and every box works`, async ({ page }) => {
+      await page.goto('/');
+      await jump(page, id);
+      const button = page.locator(`[aria-controls="${id}-details"]`);
+      const panel = page.locator(`#${id}-details`);
+      await expect(panel).toBeHidden();
+      await button.click();
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+      await expect(panel.locator('h4').first()).toBeInViewport();
+
+      const boxes = panel.locator('.node');
+      for (let i = 0; i < (await boxes.count()); i++) {
+        await boxes.nth(i).focus();
+        await page.keyboard.press(i % 2 ? 'Enter' : 'Space');
+        await expect(boxes.nth(i)).toHaveAttribute('aria-pressed', 'true');
+        const label = (await boxes.nth(i).getAttribute('aria-label')).replace(', my part', '');
+        await expect(panel.locator('.info-title')).toHaveText(label);
+      }
+      await boxes.first().click();
+      await expect(panel.locator('[aria-pressed="true"]')).toHaveCount(1);
+
+      await button.click();
+      await expect(panel).toBeHidden();
+      await expect(button).toHaveText('See how it works');
+    });
+  }
+
+  test('"Play the flow" runs to the end', async ({ page }) => {
+    await page.goto('/');
+    await openDetails(page, 'klar');
+    const panel = page.locator('#klar-details');
+    await panel.getByRole('button', { name: 'Play the flow' }).click();
+    await expect(panel.locator('.info-title')).toHaveText('Reply draft', { timeout: 20_000 });
+    await expect(panel.locator('.traveller')).not.toHaveClass(/on/);
+  });
+
+  test('the videos load', async ({ page }) => {
+    test.skip(!!process.env.CHROMIUM_PATH, 'this Chromium has no MP4 support');
+    await page.goto('/');
+    for (const id of ['gh-analyzer', 'gpu-tracker']) {
+      await openDetails(page, id);
+      const video = page.locator(`#${id}-details video`);
+      await video.evaluate((element) => element.load() ?? element.play());
+      await expect.poll(() => video.evaluate((element) => element.currentTime)).toBeGreaterThan(0);
+    }
+  });
+});
+
+test.describe('contact', () => {
+  test('copies the address', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium lets a test read the clipboard');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/#contact');
+    await page.getByRole('button', { name: 'Copy' }).click();
+    await expect(page.locator('#said')).toHaveText('Copied. Go on, write something.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      'aeftekhar@constructor.university',
+    );
+  });
+
+  test('selects the address when copying is blocked', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await page.goto('/#contact');
+    await page.getByRole('button', { name: 'Copy' }).click();
+    await expect(page.locator('#said')).toContainText('The address is selected');
+    expect(await page.evaluate(() => getSelection().toString().trim())).toBe(
+      'aeftekhar@constructor.university',
+    );
+  });
+});
+
+test.describe('for everyone', () => {
+  test('has no accessibility violations', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    for (const id of PROJECTS) await openDetails(page, id);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
+  });
+
+  test('respects reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('.hero')).toHaveClass(/drawn/);
+    await expect(page.getByRole('button', { name: 'Make a black hole' })).toBeHidden();
+    await expect(page.locator('.letter')).toBeHidden();
+    // the mouse arrow must stay visible when no planet replaces it
+    expect(await page.locator('#sky').evaluate((element) => getComputedStyle(element).cursor)).not.toBe(
+      'none',
+    );
+    const picture = () => page.evaluate(() => document.getElementById('sky').toDataURL());
+    const before = await picture();
+    await page.waitForTimeout(300);
+    expect(await picture()).toBe(before);
+  });
+
+  test('works without JavaScript', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto('http://localhost:4173/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('.hero h1')).toHaveCSS('opacity', '1');
+    await expect(page.locator('#klar-details')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy' })).toBeHidden();
+    await context.close();
+  });
+});

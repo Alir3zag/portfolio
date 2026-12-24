@@ -1,0 +1,15 @@
+/* The page for wrong addresses. */
+
+.lost {
+  display: grid;
+  gap: 20px;
+  align-content: center;
+  max-width: 640px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.lost h1 {
+  font-size: clamp(32px, 6vw, 52px);
+}
