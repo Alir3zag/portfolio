@@ -86,13 +86,50 @@ test.describe('page', () => {
 });
 
 test.describe('moving around', () => {
-  test('the menu goes to every section and marks it', async ({ page }) => {
+  test('the menu goes to every section and marks it', async ({ page }, info) => {
     await page.goto('/');
     for (const id of [...SECTIONS].reverse()) {
+      if (isPhone(info)) await page.getByRole('button', { name: 'Open the menu' }).click();
       const link = page.locator(`.menu a[href="#${id}"]`);
       await link.click();
       await expect(link).toHaveAttribute('aria-current', 'true');
       await expect(page.locator('.menu [aria-current]')).toHaveCount(1);
+    }
+  });
+
+  test('on phones the side menu slides in and out', async ({ page }, info) => {
+    test.skip(!isPhone(info), 'computers always show the menu');
+    await page.goto('/');
+    const menu = page.locator('.side-bar');
+    const open = page.getByRole('button', { name: 'Open the menu' });
+    await expect(menu).toBeHidden();
+
+    await open.click();
+    await expect(menu).toBeInViewport({ ratio: 0.99 });
+    await expect(menu.locator('.face img')).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'GitHub' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'LinkedIn' })).toBeVisible();
+    expect(await page.evaluate(() => document.querySelector('main').inert)).toBe(true);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
+
+    await page.getByRole('button', { name: 'Close the menu' }).click();
+    await expect(menu).toBeHidden();
+    await open.click();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await open.click();
+    await page.locator('#shade').click({ position: { x: 15, y: 300 } });
+    await expect(menu).toBeHidden();
+    expect(await page.evaluate(() => document.querySelector('main').inert)).toBe(false);
+  });
+
+  test('photos show their colours where nobody can hover', async ({ page }) => {
+    await page.goto('/');
+    const mouse = await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches);
+    test.skip(mouse, 'with a mouse, the colours show on hover');
+    for (const photo of ['.portrait img', '.shot img']) {
+      await expect(page.locator(photo).first()).toHaveCSS('filter', 'none');
     }
   });
 

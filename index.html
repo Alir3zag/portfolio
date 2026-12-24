@@ -53,7 +53,54 @@
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
-    <header class="side-bar">
+    <div class="top-bar">
+      <a class="mini" href="#home" aria-label="Alireza Eftekhar, back to the top">
+        <span class="mini-face"
+          ><span class="orbit"></span
+          ><img src="assets/media/me-small.webp" width="320" height="320" alt="" decoding="async"
+        /></span>
+        <b>Alireza Eftekhar</b>
+      </a>
+      <button
+        type="button"
+        id="menu-open"
+        aria-label="Open the menu"
+        aria-expanded="false"
+        aria-controls="side-bar"
+      >
+        <svg
+          class="ic"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 6h16" />
+          <path d="M4 12h16" />
+          <path d="M4 18h16" />
+        </svg>
+      </button>
+    </div>
+    <div class="shade" id="shade"></div>
+    <header class="side-bar" id="side-bar">
+      <button type="button" id="menu-close" aria-label="Close the menu">
+        <svg
+          class="ic"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6l-12 12" />
+          <path d="M6 6l12 12" />
+        </svg>
+      </button>
       <div class="badge">
         <div class="orbit"></div>
         <a class="face" href="#home" aria-label="Alireza Eftekhar, back to the top"

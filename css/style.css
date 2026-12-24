@@ -56,7 +56,7 @@
   --body: Archivo, system-ui, sans-serif;
 
   --menu: 240px; /* width of the side menu */
-  --bar: calc(64px + env(safe-area-inset-bottom)); /* height of the bottom menu on phones */
+  --bar: calc(60px + env(safe-area-inset-top)); /* height of the bar at the top on phones */
 }
 
 /* ---------- 2  Basics ---------- */
@@ -495,6 +495,13 @@ main > section > .wrap {
   height: 24px;
 }
 
+/* only on phones and tablets: a bar at the top that opens the side menu */
+.top-bar,
+.shade,
+#menu-close {
+  display: none;
+}
+
 .dots {
   position: fixed;
   z-index: 4;
@@ -663,11 +670,6 @@ main > section > .wrap {
   transform: translate(9px, 9px);
 }
 
-.portrait img {
-  filter: grayscale(1);
-  transition: filter 0.2s;
-}
-
 .facts {
   margin-top: 18px;
 }
@@ -732,8 +734,10 @@ main > section > .wrap {
   border-color: var(--mine);
 }
 
-@media (hover: hover) {
-  .shot img {
+/* gray until the mouse is on it. A finger can't hover, so phones always show the colours. */
+@media (hover: hover) and (pointer: fine) {
+  .shot img,
+  .portrait img {
     filter: grayscale(1);
     transition: filter 0.2s;
   }
@@ -1191,7 +1195,7 @@ main > section > .wrap {
     padding: 0 16px 24px;
   }
 
-  /* button, map, then a text box that stays above the menu while you explore */
+  /* button, map, then a text box that stays in view while you explore */
   .flow {
     display: flex;
     flex-direction: column;
@@ -1222,7 +1226,7 @@ main > section > .wrap {
 
   .side.chosen .info {
     position: sticky;
-    bottom: calc(var(--bar) + 10px);
+    bottom: calc(10px + env(safe-area-inset-bottom));
   }
 
   .jobs li {
@@ -1252,21 +1256,26 @@ main > section > .wrap {
   }
 }
 
-/* Phones, tablets and phones held sideways: the menu becomes a bar at the bottom,
-   in reach of your thumb. js/page.js uses the same two numbers. */
+/* Phones, tablets and phones held sideways: the side menu waits outside the screen,
+   and the button in the top bar slides it in. js/page.js uses the same two numbers. */
 @media (max-width: 900px), (max-height: 520px) {
   main {
     margin-right: 0;
-    padding: 0 env(safe-area-inset-right) var(--bar) env(safe-area-inset-left);
+    padding: var(--bar) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
   .hero {
-    height: calc(100vh - 64px);
+    height: calc(100vh - 60px);
     height: calc(100svh - var(--bar));
   }
 
+  .hint {
+    top: 18px;
+  }
+
+  /* the top bar covers the first 60 px of a section */
   main > section:not(.hero) {
-    padding: 56px 0 64px;
+    padding: calc(var(--bar) + 28px) 0 56px;
   }
 
   main > #about,
@@ -1274,43 +1283,114 @@ main > section > .wrap {
     min-height: 0;
   }
 
-  .side-bar {
-    inset: auto 0 0;
-    display: block;
-    width: auto;
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    overflow: visible;
-    border-top: 1.5px solid var(--line);
-    border-left: 0;
+  .proj,
+  .scrub {
+    scroll-margin-top: calc(var(--bar) + 20px);
   }
 
-  .badge,
-  .icons {
-    display: none;
-  }
-
-  .menu {
+  .top-bar {
+    position: fixed;
+    z-index: 4;
+    inset: 0 0 auto;
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--bar);
+    padding: env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0
+      calc(16px + env(safe-area-inset-left));
+    border-bottom: 1.5px solid var(--line);
+    background: var(--deep);
+  }
+
+  .mini {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 48px;
+    color: var(--ink);
+    font: 600 16px var(--head);
+    text-decoration: none;
+  }
+
+  .mini-face {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    padding: 5px;
+  }
+
+  .mini-face img {
+    border: 1px solid var(--stroke);
+    border-radius: 50%;
+  }
+
+  .mini .orbit {
+    inset: 0;
+    width: auto;
+    height: auto;
     margin: 0;
   }
 
-  .menu a,
-  .menu a:first-child {
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    min-height: 62px;
-    padding: 0;
-    border: 0;
-    font-size: 12px;
+  .mini .orbit::before {
+    top: -4px;
+    width: 7px;
+    height: 7px;
+    margin-left: -3.5px;
   }
 
-  .menu a::before {
-    inset: 0 22% auto;
-    width: auto;
-    height: 3px;
-    transform: scaleX(0);
+  #menu-open,
+  #menu-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  #menu-close {
+    position: absolute;
+    z-index: 1;
+    top: calc(6px + env(safe-area-inset-top));
+    right: calc(6px + env(safe-area-inset-right));
+  }
+
+  .side-bar {
+    width: min(300px, 82vw);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 0;
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transform: translateX(100%);
+    transition:
+      transform 0.28s ease-out,
+      visibility 0.28s;
+  }
+
+  .shade {
+    position: fixed;
+    z-index: 5;
+    inset: 0;
+    display: block;
+    background: rgb(0 0 0 / 60%);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.28s,
+      visibility 0.28s;
+  }
+
+  .menu-is-open {
+    overflow: hidden;
+  }
+
+  .menu-is-open .side-bar,
+  .menu-is-open .shade {
+    visibility: visible;
+    transform: none;
+    opacity: 1;
   }
 }
 
@@ -1396,6 +1476,8 @@ main > section > .wrap {
   }
 
   .skip,
+  .top-bar,
+  .shade,
   .side-bar,
   .dots,
   .hero canvas,

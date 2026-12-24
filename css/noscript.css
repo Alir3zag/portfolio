@@ -9,3 +9,22 @@
 .panel > .dim {
   display: none;
 }
+
+/* the phone menu can't slide in, so it stands at the top of the page */
+@media (max-width: 900px), (max-height: 520px) {
+  .top-bar,
+  #menu-close {
+    display: none;
+  }
+
+  main {
+    padding-top: 0;
+  }
+
+  .side-bar {
+    position: static;
+    width: auto;
+    visibility: visible;
+    transform: none;
+  }
+}

@@ -17,7 +17,7 @@
   // ---------- menu, dots and the planet around the photo ----------
 
   const links = [...document.querySelectorAll('.menu a, .dots a')];
-  const orbit = document.querySelector('.orbit');
+  const orbits = document.querySelectorAll('.orbit');
   let current = '';
 
   function showPlace(tops, vh, pageHeight) {
@@ -28,7 +28,7 @@
       if (top <= vh * 0.4) index = i;
     });
     if (progress > 0.995) index = sections.length - 1;
-    orbit.style.transform = `rotate(${progress * 360}deg)`;
+    for (const orbit of orbits) orbit.style.transform = `rotate(${progress * 360}deg)`;
     if (sections[index].id === current) return;
     current = sections[index].id;
     for (const link of links) {
@@ -36,6 +36,36 @@
       else link.removeAttribute('aria-current');
     }
   }
+
+  // ---------- phones and tablets: the side menu slides in ----------
+
+  const small = matchMedia('(max-width: 900px), (max-height: 520px)');
+  const sideBar = document.getElementById('side-bar');
+  const openButton = document.getElementById('menu-open');
+  const closeButton = document.getElementById('menu-close');
+  const behind = document.querySelectorAll('main, .top-bar, .skip');
+
+  function showMenu(open) {
+    document.documentElement.classList.toggle('menu-is-open', open);
+    openButton.setAttribute('aria-expanded', String(open));
+    for (const element of behind) element.inert = open; // nothing behind the menu can be reached
+  }
+
+  function hideMenu() {
+    if (!document.documentElement.classList.contains('menu-is-open')) return;
+    showMenu(false);
+    openButton.focus({ preventScroll: true });
+  }
+
+  openButton.addEventListener('click', () => {
+    showMenu(true);
+    closeButton.focus({ preventScroll: true });
+  });
+  closeButton.addEventListener('click', hideMenu);
+  document.getElementById('shade').addEventListener('click', hideMenu);
+  sideBar.addEventListener('click', (event) => event.target.closest('a[href^="#"]') && hideMenu());
+  addEventListener('keydown', (event) => event.key === 'Escape' && hideMenu());
+  small.addEventListener('change', hideMenu); // for example when a tablet is turned
 
   // ---------- the lines next to the headings ----------
 
@@ -171,7 +201,6 @@
   // Long sections scroll normally until their end. Keys, the scroll bar and touch are left alone.
 
   const slides = matchMedia('(min-width: 1100px) and (min-height: 620px) and (pointer: fine)');
-  const menu = document.querySelector('.side-bar');
   const SLIDE_TIME = 620;
   const PAUSE_TICKS = 10; // ten short waits of 25 ms
   let sliding = 0; // the running animation frame, or 0
@@ -251,7 +280,7 @@
     (event) => {
       const size = Math.abs(event.deltaY);
       if (calm || !slides.matches || event.ctrlKey || !size || size < Math.abs(event.deltaX)) return;
-      if (menu.contains(event.target) && menu.scrollHeight > menu.clientHeight) return;
+      if (sideBar.contains(event.target) && sideBar.scrollHeight > sideBar.clientHeight) return;
 
       const time = performance.now();
       const leftover = swallowing && isLeftover(time, size);
