@@ -405,10 +405,15 @@
     }
     setPaused(paused);
 
-    new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
-      refresh();
-    }).observe(canvas);
+    // stop drawing when the graph can't be seen; only touching the edge of the screen doesn't count
+    const visible = 0.01;
+    new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry.intersectionRatio >= visible;
+        refresh();
+      },
+      { threshold: visible },
+    ).observe(canvas);
 
     new ResizeObserver(() => {
       if (canvas.clientWidth === width && canvas.clientHeight === height) return;

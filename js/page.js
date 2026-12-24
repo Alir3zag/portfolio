@@ -173,14 +173,12 @@
   const slides = matchMedia('(min-width: 1100px) and (min-height: 620px) and (pointer: fine)');
   const menu = document.querySelector('.side-bar');
   const SLIDE_TIME = 620;
-  const PAUSE_TIME = 250;
-  const PAUSE_FRAMES = 15; // the same 250 ms on a normal 60 Hz screen
+  const PAUSE_TICKS = 10; // ten short waits of 25 ms
   let sliding = 0; // the running animation frame, or 0
   let arrived = -Infinity;
-  let lastTime = 0;
   let lastSize = 0;
-  let frames = 0; // screen pictures drawn since the last turn
-  let counting = false;
+  let ticks = PAUSE_TICKS; // short waits finished since the last turn
+  let ticking = false;
 
   function slideTo(target) {
     const from = scrollY;
@@ -204,21 +202,21 @@
     sliding = 0;
   }
 
-  function countFrames() {
-    frames += 1;
-    counting = frames < PAUSE_FRAMES;
-    if (counting) requestAnimationFrame(countFrames);
+  // A pause is measured in many short waits instead of by the clock: when a slow computer
+  // freezes, the clock runs on, but the waits stand still together with the turns.
+  function tick() {
+    ticks += 1;
+    ticking = ticks < PAUSE_TICKS;
+    if (ticking) setTimeout(tick, 25);
   }
 
   // A touchpad keeps sending smaller and smaller turns after your fingers have left it.
   // Those belong to the swipe that already moved the page, until there is a real pause.
   function isLeftover(time, size) {
     const since = time - arrived;
-    // time alone is not enough: when a slow computer freezes, time passes but nothing is drawn
-    const paused = time - lastTime > PAUSE_TIME && frames >= PAUSE_FRAMES;
-    // some touchpads round the size, so a swipe ends like 3, 3, 2, 2, 1, 1
-    const fading = size < lastSize || (size === lastSize && size < 12);
-    return !paused && (since < 400 || fading || (since < 1800 && size < 30));
+    // small sizes can repeat, because some touchpads round them: 21, 20, 20, 19 ...
+    const fading = size < lastSize || (size === lastSize && size < 30);
+    return ticks < PAUSE_TICKS && (since < 400 || fading || (since < 1800 && size < 30));
   }
 
   addEventListener(
@@ -230,12 +228,11 @@
 
       const time = performance.now();
       const leftover = isLeftover(time, size);
-      lastTime = time;
       lastSize = size;
-      frames = 0;
-      if (!counting) {
-        counting = true;
-        requestAnimationFrame(countFrames);
+      ticks = 0;
+      if (!ticking) {
+        ticking = true;
+        setTimeout(tick, 25);
       }
       if (sliding || leftover) {
         event.preventDefault();

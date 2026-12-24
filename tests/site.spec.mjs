@@ -145,9 +145,11 @@ test.describe('moving around', () => {
     ['on a slow computer', { gap: 45 }],
     ['when the computer freezes for a moment', { freezes: true }],
     ['with a touchpad that rounds its numbers', { gap: 40, whole: true }],
+    ['with rounded numbers on a very slow computer', { gap: 90, whole: true }],
   ]) {
     test(`a long swipe does not skip a section ${name}`, async ({ page }, info) => {
       test.skip(isPhone(info), 'phones have no wheel');
+      test.slow(); // a swipe on a slow computer takes a while
       await page.goto('/');
       const longest = await swipe(page, options);
       await page.waitForTimeout(800);
@@ -184,6 +186,24 @@ test.describe('home', () => {
     await page.getByRole('button', { name: 'Make a black hole' }).click();
     await expect(page.getByRole('button', { name: 'Pause the animation' })).toBeVisible();
     await expect.poll(async () => (await picture()) !== paused).toBe(true);
+  });
+
+  test('the graph rests while another section fills the screen', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.hero')).toHaveClass(/drawn/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alireza Eftekhar');
+    const moves = async () => {
+      const picture = () => page.evaluate(() => document.getElementById('sky').toDataURL());
+      const before = await picture();
+      await page.waitForTimeout(300);
+      return (await picture()) !== before;
+    };
+    await expect.poll(moves).toBe(true);
+    await jump(page, 'about');
+    expect(await topOf(page, '#about')).toBe(0);
+    await expect.poll(moves).toBe(false);
+    await jump(page, 'home');
+    await expect.poll(moves).toBe(true);
   });
 
   test('the planet leaves when the mouse is released outside', async ({ page }, info) => {
